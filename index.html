@@ -40,7 +40,7 @@
   .card h1 { font-family: 'Arial Black', Impact, sans-serif; font-style: italic; color: #ffe14d; margin: 0 0 10px; text-align: center; }
   .card h2 { margin: 0 0 8px; text-align: center; }
   .card label { display: block; font-size: 13px; font-weight: bold; margin: 8px 0 3px; opacity: .85; }
-  .card input { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 2px solid #445; background: #fff; font-size: 16px; }
+  .card input, .card select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 2px solid #445; background: #fff; color: #000; font-size: 16px; }
   .card button { width: 100%; margin-top: 12px; padding: 12px; border: 0; border-radius: 10px; font-size: 17px; font-weight: bold; cursor: pointer; background: #e5173f; color: #fff; }
   .card button.sec { background: #445; }
   .card hr { border: 0; border-top: 1px solid #445; margin: 14px 0 6px; }
@@ -81,6 +81,12 @@
     <div id="m-main">
       <label for="in-name">Dein Name</label>
       <input id="in-name" maxlength="14" placeholder="Jannek" autocomplete="off">
+      <label for="in-diff">Gegner-Schwierigkeit (Offline)</label>
+      <select id="in-diff">
+        <option value="easy">🟢 Schwach</option>
+        <option value="medium">🟡 Mittel</option>
+        <option value="hard" selected>🔥 Extrem Stark (Pro)</option>
+      </select>
       <button id="btn-offline">🤖 Offline gegen Computer</button>
       <hr>
       <label for="in-server">Server-Adresse</label>
@@ -116,6 +122,14 @@ const r2 = v => Math.round(v * 100) / 100;
 const wrapAngle = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const lerpAngle = (a, b, t) => a + wrapAngle(b - a) * t;
 const $ = id => document.getElementById(id);
+
+// Schwierigkeitseinstellungen (Starke Gegner wurden extrem hochgeschraubt)
+const DIFFICULTY_SETTINGS = {
+  easy:   { speedMult: 0.78, steerSens: 1.4, rubberMin: 0.0, rubberMax: 0.0, dodgeDist: 10, itemMinDelay: 2.0, itemMaxDelay: 5.0, cornerPen: 0.55 },
+  medium: { speedMult: 0.95, steerSens: 2.2, rubberMin: -0.08, rubberMax: 0.10, dodgeDist: 18, itemMinDelay: 1.0, itemMaxDelay: 4.0, cornerPen: 0.55 },
+  hard:   { speedMult: 1.18, steerSens: 3.5, rubberMin: 0.05, rubberMax: 0.40, dodgeDist: 35, itemMinDelay: 0.0, itemMaxDelay: 0.4, cornerPen: 0.10 }
+};
+let currentDiff = 'hard';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -277,7 +291,7 @@ const pads = [];
   pads.push({ x: p.x, z: p.z });
 });
 
-// Bäume (feste Zufallszahlen, damit alle Spieler dieselbe Landschaft sehen)
+// Bäume
 (function () {
   let seed = 1234567;
   const srand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
@@ -376,7 +390,7 @@ const defs = [
   { name: 'Veilchen', color: 0x8e44ad, helm: 0xffc0e8 },
   { name: 'Wolke', color: 0xeeeeee, helm: 0x2c3e50 },
 ];
-const slotOrder = [1, 2, 3, 4, 0, 5]; // Offline: Startplatz -> defs-Index (Spieler auf Platz 5)
+const slotOrder = [1, 2, 3, 4, 0, 5];
 const racers = [];
 let player = null;
 
@@ -390,7 +404,7 @@ function createRacer(o) {
     x: p.x + n.x * lat, z: p.z + n.z * lat, h: headingAt(idx), speed: 0, idx, lap: 0, lat, dist: 0, progress: 0,
     coins: 0, item: null, itemRoll: 0, itemDelay: 0, spin: 0, boost: 0, invul: 0, driftDir: 0, driftT: 0, driftVis: 0, steerS: 0,
     finished: false, finishTime: 0, place: 1,
-    skill: rand(0.9, 1.0), aiV: 34, laneBase: rand(-5, 5), phase: rand(0, 6.28)
+    skill: rand(0.98, 1.08), aiV: 34, laneBase: rand(-3, 3), phase: rand(0, 6.28)
   });
   if (!k.isPlayer) addLabel(k);
   return k;
@@ -453,7 +467,13 @@ function addRocket(id, owner, pf, lat) {
   rockets.push({ id, mesh: m, owner, pf, lat, age: 0, x: owner ? owner.x : 0, z: owner ? owner.z : 0 });
 }
 function rollItem(place) {
-  const w = place <= 2 ? { banana: 50, boost: 30, rocket: 20 } : place >= 4 ? { banana: 15, boost: 45, rocket: 40 } : { banana: 30, boost: 40, rocket: 30 };
+  let w = { banana: 30, boost: 40, rocket: 30 };
+  if (currentDiff === 'hard') {
+    // Starke KI bekommt aggressive Item-Verteilung
+    w = place <= 2 ? { banana: 30, boost: 40, rocket: 30 } : { banana: 10, boost: 40, rocket: 50 };
+  } else {
+    w = place <= 2 ? { banana: 50, boost: 30, rocket: 20 } : place >= 4 ? { banana: 15, boost: 45, rocket: 40 } : { banana: 30, boost: 40, rocket: 30 };
+  }
   let r = Math.random() * 100;
   for (const k of ['banana', 'boost', 'rocket']) { if ((r -= w[k]) <= 0) return k; }
   return 'boost';
@@ -481,7 +501,7 @@ function beep(freq, dur = 0.12, type = 'square', vol = 0.07, slide = 0) {
 }
 
 /* ============ Zustand ============ */
-let state = 'menu';            // menu | countdown | race | finished
+let state = 'menu';
 let online = false;
 let cdTimer = 3.6, raceTime = 0, time = 0, lastCd = 4, shake = 0, rankTimer = 0, camH = 0, netTimer = 0, menuT = 0;
 let places = [];
@@ -502,7 +522,7 @@ function setKey(e, v) {
   return true;
 }
 addEventListener('keydown', e => {
-  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   initAudio();
   if (e.code === 'KeyR') { location.reload(); return; }
   if (e.code === 'KeyM') { muted = !muted; return; }
@@ -510,7 +530,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'ArrowUp' || e.code === 'KeyW') && !keys.up && state === 'countdown') gasPressTimer = cdTimer;
   if (setKey(e, true)) e.preventDefault();
 });
-addEventListener('keyup', e => { if (e.target && e.target.tagName === 'INPUT') return; if (setKey(e, false)) e.preventDefault(); });
+addEventListener('keyup', e => { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return; if (setKey(e, false)) e.preventDefault(); });
 addEventListener('mousedown', initAudio);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
@@ -551,9 +571,10 @@ let ws = null, myId = null, hostId = null, roomCode = '', lobbyPlayers = [];
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 function closeWs() { if (ws) { try { ws.onclose = null; ws.onerror = null; ws.close(); } catch (e) {} ws = null; } }
 
-const ui = { main: $('m-main'), lobby: $('m-lobby'), err: $('m-err'), name: $('in-name'), server: $('in-server'), room: $('in-room'),
+const ui = { main: $('m-main'), lobby: $('m-lobby'), err: $('m-err'), name: $('in-name'), diff: $('in-diff'), server: $('in-server'), room: $('in-room'),
              lroom: $('l-room'), llist: $('l-list'), lwait: $('l-wait'), lstart: $('btn-start'), llink: $('l-link') };
 try { ui.name.value = localStorage.getItem('jc_name') || ''; } catch (e) {}
+try { if (localStorage.getItem('jc_diff')) ui.diff.value = localStorage.getItem('jc_diff'); } catch (e) {}
 ui.server.value = /^https?:$/.test(location.protocol) ? location.host : 'localhost:8080';
 try { const s = localStorage.getItem('jc_server'); if (s && !/^https?:$/.test(location.protocol)) ui.server.value = s; } catch (e) {}
 ui.room.value = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
@@ -640,6 +661,9 @@ function sendState() {
 /* ============ Spielstart ============ */
 function startGame(mode, plist) {
   online = mode === 'online';
+  currentDiff = ui.diff.value;
+  try { localStorage.setItem('jc_diff', currentDiff); } catch (e) {}
+  
   racers.forEach(k => scene.remove(k.group)); racers.length = 0;
   if (!online) {
     const nm = ui.name.value.trim();
@@ -658,7 +682,7 @@ function startGame(mode, plist) {
   $('menu').style.display = 'none';
   document.body.classList.add('ingame');
   hud.ctrl.style.opacity = 1; hud.count.textContent = '';
-  showMsg(online ? 'Online-Rennen – viel Erfolg!' : '', 2.5);
+  showMsg(online ? 'Online-Rennen – viel Erfolg!' : (currentDiff === 'hard' ? 'Vorsicht: KI ist extrem stark! 🔥' : ''), 2.5);
 }
 
 /* ============ Spiellogik ============ */
@@ -682,11 +706,11 @@ function updateTrackInfo(k) {
   const n = nrm[bi];
   k.lat = (k.x - pts[bi].x) * n.x + (k.z - pts[bi].z) * n.z;
   k.dist = Math.sqrt(best);
-  if (k.remote) return; // Runden/Fortschritt kommen bei Online-Gegnern aus dem Netzwerk
+  if (k.remote) return;
   if (prev > N * 0.8 && bi < N * 0.2) { k.lap++; onLap(k); }
   else if (prev < N * 0.2 && bi > N * 0.8) { k.lap--; }
   k.progress = k.lap * N + bi - ((k.lap === 0 && bi > N / 2) ? N : 0);
-  if (k.dist > 55) { // zurück auf die Strecke
+  if (k.dist > 55) {
     k.x = pts[bi].x; k.z = pts[bi].z; k.h = headingAt(bi); k.speed = 0; k.boost = 0; k.driftDir = 0;
     if (k.isPlayer) showMsg('Zurück auf die Strecke!');
   }
@@ -727,7 +751,12 @@ hud.again.addEventListener('click', () => {
 
 function hitKart(k) {
   if (k.invul > 0 || k.spin > 0) return false;
-  k.spin = 1.3; k.invul = 3; k.speed *= 0.25; k.boost = 0; k.driftDir = 0;
+  
+  // Starke KI erholt sich doppelt so schnell von Treffern
+  const spinTime = (!k.isPlayer && currentDiff === 'hard') ? 0.65 : 1.3;
+  const invulTime = (!k.isPlayer && currentDiff === 'hard') ? 1.5 : 3.0;
+
+  k.spin = spinTime; k.invul = invulTime; k.speed *= 0.25; k.boost = 0; k.driftDir = 0;
   if (k.isPlayer) { beep(260, 0.45, 'sawtooth', 0.1, -200); shake = 0.6; }
   return true;
 }
@@ -755,23 +784,31 @@ function playerInput() {
 }
 
 function aiInput(k) {
-  const rubber = 1 + clamp((player.progress - k.progress) / N * 0.35, -0.08, 0.10);
-  k.aiV = 36 * k.skill * (k.isPlayer ? 0.95 : rubber);
+  const diff = DIFFICULTY_SETTINGS[currentDiff] || DIFFICULTY_SETTINGS.medium;
+  const rubber = 1 + clamp((player.progress - k.progress) / N * 0.35, diff.rubberMin, diff.rubberMax);
+  
+  k.aiV = 36 * k.skill * diff.speedMult * (k.isPlayer ? 0.95 : rubber);
   const look = 7 + Math.floor(Math.abs(k.speed) / 8), ti = (k.idx + look) % N, n = nrm[ti];
-  const lat = clamp(k.laneBase + Math.sin(time * 0.5 + k.phase) * 3, -6, 6);
+  
+  // Starke KI sucht sich eine Ideallinie (Schneidet Kurven besser)
+  const laneTarget = (currentDiff === 'hard') ? 0 : k.laneBase + Math.sin(time * 0.5 + k.phase) * 3;
+  const lat = clamp(laneTarget, -6, 6);
   const tx = pts[ti].x + n.x * lat, tz = pts[ti].z + n.z * lat;
   const ang = Math.atan2(-(tx - k.x), -(tz - k.z));
-  let steer = clamp(wrapAngle(ang - k.h) * 2.2, -1, 1);
+  
+  let steer = clamp(wrapAngle(ang - k.h) * diff.steerSens, -1, 1);
   let dodge = 0;
   const fx = -Math.sin(k.h), fz = -Math.cos(k.h);
   for (const hz of hazards) {
     const dx = hz.x - k.x, dz = hz.z - k.z, ahead = dx * fx + dz * fz;
-    if (ahead > 0 && ahead < 18) { const side = dx * Math.cos(k.h) - dz * Math.sin(k.h); if (Math.abs(side) < 2.6) dodge += side > 0 ? 1 : -1; }
+    if (ahead > 0 && ahead < diff.dodgeDist) { const side = dx * Math.cos(k.h) - dz * Math.sin(k.h); if (Math.abs(side) < 2.6) dodge += side > 0 ? 1 : -1; }
   }
   steer = clamp(steer + dodge * 0.9, -1, 1);
   const t0 = tan[k.idx], t1 = tan[(k.idx + 25) % N];
   const curve = Math.abs(Math.atan2(t0.x * t1.z - t0.z * t1.x, t0.x * t1.x + t0.z * t1.z));
-  const target = k.aiV * (1 - Math.min(0.35, curve * 0.55));
+  
+  // Starke KI bremst in Kurven kaum ab (cornerPen)
+  const target = k.aiV * (1 - Math.min(0.35, curve * diff.cornerPen));
   return { gas: k.speed < target ? 1 : 0, brake: k.speed > target + 6 ? 1 : 0, steer, drift: false };
 }
 
@@ -811,10 +848,9 @@ function stepKart(k, inp, dt) {
   k.z += -Math.cos(k.h) * k.speed * dt;
 }
 
-// Online-Gegner: Netzwerk-Daten weich nachziehen
 function updateRemote(k, dt) {
   const t = k.net; if (!t) return;
-  t.x += -Math.sin(t.h) * t.v * dt; t.z += -Math.cos(t.h) * t.v * dt; // Vorausberechnung bis zum nächsten Paket
+  t.x += -Math.sin(t.h) * t.v * dt; t.z += -Math.cos(t.h) * t.v * dt;
   const a = Math.min(1, dt * 12);
   k.x += (t.x - k.x) * a; k.z += (t.z - k.z) * a; k.h = lerpAngle(k.h, t.h, a);
   k.speed = t.v; k.steerS = t.st; k.driftDir = t.dd; k.driftT = t.dt; k.boost = t.b; k.spin = t.sp; k.invul = t.inv;
@@ -868,6 +904,10 @@ function update(dt) {
       if (n === 0) {
         state = 'race';
         if (keys.up && gasPressTimer !== null && gasPressTimer <= 0.5) { player.boost = 1.1; showMsg('Raketenstart! 🚀'); }
+        // Starke KI macht immer einen perfektes Raketenstart-Boost
+        if (currentDiff === 'hard') {
+          racers.forEach(k => { if (!k.isPlayer) k.boost = 1.1; });
+        }
       }
     }
   } else raceTime += dt;
@@ -904,7 +944,11 @@ function update(dt) {
         if (b.respawn <= 0 && Math.hypot(k.x - b.x, k.z - b.z) < 2.6) {
           b.respawn = 5; b.mesh.visible = false;
           if (online) send({ t: 'box', i: bi });
-          k.item = rollItem(k.place); k.itemRoll = k.isPlayer ? 1.0 : 0.2; k.itemDelay = 1 + Math.random() * 3;
+          k.item = rollItem(k.place); k.itemRoll = k.isPlayer ? 1.0 : 0.1; 
+          
+          const diff = DIFFICULTY_SETTINGS[currentDiff] || DIFFICULTY_SETTINGS.medium;
+          k.itemDelay = rand(diff.itemMinDelay, diff.itemMaxDelay);
+          
           if (k.isPlayer) beep(900, 0.12, 'triangle', 0.08, 300);
           break;
         }
@@ -924,7 +968,7 @@ function update(dt) {
   }
   if (pressItem) { pressItem = false; if (player.item && player.itemRoll <= 0 && state === 'race') useItem(player); }
 
-  // Bananen (Treffer prüft jeder nur für sein eigenes Kart)
+  // Bananen
   for (let i = hazards.length - 1; i >= 0; i--) {
     const hz = hazards[i];
     for (const k of racers) {
@@ -1011,7 +1055,7 @@ try {
     }
   }
 } catch (e) {}
-// Raumcode merken (für Rematch)
+
 const _origOnNet = onNet;
 function rememberRoom() { try { if (roomCode) sessionStorage.setItem('jc_room', roomCode); } catch (e) {} }
 setInterval(rememberRoom, 1000);
