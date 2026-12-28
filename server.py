@@ -16,6 +16,7 @@ Der Server
 Jeder Spieler berechnet sein eigenes Kart selbst, der Server ist nur der Vermittler.
 """
 import argparse
+import asyncio
 import json
 import os
 import random
@@ -39,13 +40,18 @@ ALLOWED_KEYS = {
 
 
 class Player:
-    __slots__ = ("id", "name", "slot", "ws")
+    __slots__ = ("id", "name", "slot", "ws", "color")
 
     def __init__(self, name, slot, ws):
         self.id = uuid.uuid4().hex[:8]
         self.name = name
         self.slot = slot
         self.ws = ws
+        self.color = None   # gewählte Fahrer-Farbe (0-5), jede nur einmal
+
+
+def new_seed():
+    return random.randint(1, 2**31 - 1)
 
 
 class Room:
@@ -54,6 +60,7 @@ class Room:
         self.players = {}      # id -> Player
         self.host = None       # id des Hosts
         self.racing = False
+        self.seed = new_seed()   # gemeinsamer Streckenseed für alle Spieler
 
     def free_slot(self):
         used = {p.slot for p in self.players.values()}
@@ -65,7 +72,7 @@ class Room:
             "room": self.code,
             "host": self.host,
             "players": [
-                {"id": p.id, "name": p.name, "slot": p.slot}
+                {"id": p.id, "name": p.name, "slot": p.slot, "color": p.color}
                 for p in sorted(self.players.values(), key=lambda p: p.slot)
             ],
         }
@@ -113,13 +120,20 @@ def clean_payload(m):
     return out
 
 
+async def delete_room_later(room, delay=60):
+    await asyncio.sleep(delay)
+    if not room.players and rooms.get(room.code) is room:
+        del rooms[room.code]
+
+
 async def leave(room, player):
     if room is None or player is None or player.id not in room.players:
         return
     del room.players[player.id]
     if not room.players:
-        if rooms.get(room.code) is room:
-            del rooms[room.code]
+        # Raum nicht sofort löschen: beim Beitritt lädt der Browser kurz neu,
+        # dabei würde sonst der Seed (und damit die Map) verloren gehen.
+        asyncio.create_task(delete_room_later(room))
         return
     if room.host == player.id:
         room.host = next(iter(room.players))
@@ -164,10 +178,25 @@ async def ws_handler(request):
                 slot = r.free_slot()
                 player = Player(clean_name(m.get("name"), slot), slot, ws)
                 r.players[player.id] = player
-                if r.host is None:
+                used = {p.color for p in r.players.values() if p is not player}
+                player.color = next(c for c in range(MAX_PLAYERS) if c not in used)
+                # Host neu vergeben, wenn keiner da ist (z. B. nach Neuladen des Hosts)
+                if r.host is None or r.host not in r.players:
                     r.host = player.id
                 room = r
-                await ws.send_str(json.dumps({"t": "joined", "id": player.id, "slot": slot, "room": code}))
+                await ws.send_str(json.dumps({"t": "joined", "id": player.id, "slot": slot, "room": code, "seed": room.seed}))
+                await room.broadcast(room.lobby_msg())
+                continue
+
+            # ---- Farbe wählen (jede Farbe nur einmal) ----
+            if t == "pick":
+                c = m.get("c")
+                if room.racing or not isinstance(c, int) or not 0 <= c < 6:
+                    continue
+                if any(p.color == c for p in room.players.values() if p is not player):
+                    await ws.send_str(json.dumps({"t": "pickerr", "msg": "Diese Farbe ist schon vergeben."}))
+                    continue
+                player.color = c
                 await room.broadcast(room.lobby_msg())
                 continue
 
@@ -175,11 +204,12 @@ async def ws_handler(request):
             if t == "start":
                 if player.id == room.host and not room.racing:
                     room.racing = True
-                    await room.broadcast({"t": "start"})
+                    await room.broadcast({"t": "start", "seed": room.seed})
             elif t == "rematch":
                 if player.id == room.host and room.racing:
                     room.racing = False
-                    await room.broadcast({"t": "rematch"})
+                    room.seed = new_seed()
+                    await room.broadcast({"t": "rematch", "seed": room.seed})
 
             # ---- Weiterleiten (Position, Items) ----
             elif t in RELAY_TYPES and room.racing:
