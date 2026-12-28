@@ -10,8 +10,8 @@
   .hud { display: none; position: fixed; pointer-events: none; color: #fff; user-select: none;
          text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
   body.ingame .hud { display: block; }
-  #lap   { top: 16px; left: 20px; font-size: 30px; }
-  #time  { top: 54px; left: 20px; font-size: 20px; opacity: .9; }
+  #lap   { top: 16px; left: 112px; font-size: 30px; }
+  #time  { top: 54px; left: 112px; font-size: 20px; opacity: .9; }
   #place { top: 10px; right: 20px; font-size: 64px; font-style: italic; color: #ffe14d; text-align: right; line-height: 1; }
   #place small { font-size: 22px; color: #fff; font-style: normal; }
   #itembox { top: 16px; left: 50%; transform: translateX(-50%); width: 84px; height: 84px; border: 4px solid #ffd54a;
@@ -51,8 +51,55 @@
   #l-list .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; flex: none; }
   #l-wait { text-align: center; margin-top: 12px; opacity: .8; }
   @media (max-width: 700px) { #mini { width: 130px; height: 130px; } #place { font-size: 44px; } #count { font-size: 90px; } }
+  #touch { display: none; position: fixed; inset: 0; z-index: 3; pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+  body.touch.ingame #touch { display: block; }
+  body.touch #controls-info { display: none; }
+  body.touch #coins { bottom: auto; top: 96px; left: 20px; }
+  body.touch #mini { bottom: auto; right: auto; top: 136px; left: 16px; width: 110px; height: 110px; }
+  #touch .tb { position: absolute; pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center;
+               background: rgba(255,255,255,.22); border: 3px solid rgba(255,255,255,.75); color: #fff; font: bold 32px Arial, sans-serif;
+               border-radius: 50%; text-shadow: 0 0 4px #000; -webkit-tap-highlight-color: transparent; }
+  #touch .tb.on { background: rgba(255,225,77,.6); }
+  #tl  { width: 96px; height: 96px; left: 14px; bottom: 24px; }
+  #tr  { width: 96px; height: 96px; left: 124px; bottom: 24px; }
+  #tg  { width: 112px; height: 112px; right: 14px; bottom: 24px; background: rgba(229,23,63,.5); }
+  #tbr { width: 84px; height: 84px; right: 22px; bottom: 150px; }
+  #td  { width: 84px; height: 84px; right: 130px; bottom: 36px; font-size: 16px; }
+  #ti  { width: 76px; height: 76px; right: 130px; bottom: 130px; font-size: 16px; }
+  #l-colors { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+  .card #l-colors button { margin: 0; padding: 8px; font-size: 14px; color: #fff; border: 3px solid transparent; }
+  .card #l-colors button.mine { border-color: #ffd54a; }
+  .card #l-colors button:disabled { opacity: .35; cursor: not-allowed; }
+  #settings-btn, #fs-btn { position: fixed; top: 8px; z-index: 12; width: 44px; height: 44px; padding: 0;
+               border: 2px solid #ffd54a; border-radius: 10px; background: rgba(0,0,0,.55); color: #fff;
+               font: bold 22px Arial, sans-serif; cursor: pointer; }
+  #settings-btn { left: 8px; }
+  #fs-btn { left: 58px; }
+  .overlay { position: fixed; inset: 0; z-index: 12; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             background: rgba(10,15,30,.75); color: #fff; font-family: Arial, sans-serif; text-align: center; padding: 20px; box-sizing: border-box; }
+  .overlay h1 { font-family: 'Arial Black', Impact, sans-serif; font-style: italic; color: #ffe14d; font-size: 56px; margin: 0 0 10px; }
+  .overlay h2 { color: #ffe14d; font-family: 'Arial Black', Impact, sans-serif; font-style: italic; margin: 0 0 12px; }
+  .overlay p { font-size: 16px; opacity: .85; max-width: 320px; }
+  .overlay button { padding: 14px 30px; border: 0; border-radius: 12px; font-size: 22px; font-weight: bold; background: #e5173f; color: #fff; cursor: pointer; margin-top: 18px; }
+  #title { background: rgba(10,15,30,.3); }
+  #preview { background: linear-gradient(rgba(0,0,0,0) 35%, rgba(0,0,0,.8)); justify-content: flex-end; padding-bottom: 48px; }
+  #settings { z-index: 13; }
+  #settings input[type=range] { width: min(280px, 70vw); margin: 10px 0 18px; }
+  #settings .setrow, #settings .chk { font-size: 17px; margin: 6px 0; display: block; }
+  #settings .chk input { width: 20px; height: 20px; vertical-align: middle; }
+  #settings button { margin-top: 22px; }
+  .card.wide { width: min(860px, 96vw); }
+  .mcols { display: flex; gap: 18px; align-items: flex-start; }
+  .mcol { flex: 1 1 0; min-width: 0; }
+  @media (max-width: 700px) {
+    .card.wide { width: 97vw; padding: 12px; }
+    .mcols { gap: 10px; }
+    .card input, .card select { font-size: 14px; padding: 8px; }
+    .card button { font-size: 15px; padding: 10px; }
+  }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div id="lap" class="hud">Runde 1/3</div>
@@ -66,6 +113,38 @@
 <div id="msg" class="hud"></div>
 <div id="controls-info" class="hud">⬆/W Gas · ⬇/S Bremse · ⬅➡/A D Lenken · Shift halten + lenken = Driften (loslassen = Turbo) · Leertaste = Item · M = Ton · R = Menü</div>
 
+<div id="title" class="overlay">
+  <h1>JannekCart 🏎️</h1>
+  <button id="btn-start-title">▶ START</button>
+</div>
+<div id="preview" class="overlay" style="display:none">
+  <h2>Deine Strecke</h2>
+  <p>Jedes Rennen hat eine neue Strecke mit Hügeln und Brücken.</p>
+  <button id="btn-preview-next">Weiter zum Menü</button>
+</div>
+<audio id="bgm-menu" loop preload="auto" src="https://jannr70.github.io/jannekcart/musik/menue.mp3"></audio>
+<audio id="bgm-race" loop preload="auto" src="https://jannr70.github.io/jannekcart/musik/Rennen.mp3"></audio>
+<audio id="bgm-win" preload="auto" src="https://jannr70.github.io/jannekcart/musik/Gewinner.mp3"></audio>
+<audio id="bgm-lose" preload="auto" src="https://jannr70.github.io/jannekcart/musik/Verlierer.mp3"></audio>
+<button id="settings-btn" title="Einstellungen">⚙</button>
+<button id="fs-btn" title="Vollbild">⛶</button>
+<div id="settings" class="overlay" style="display:none">
+  <h2>Einstellungen</h2>
+  <label class="setrow">Musik-Lautstärke: <span id="vol-val">60</span>%</label>
+  <input type="range" id="vol" min="0" max="100" value="60">
+  <label class="chk"><input type="checkbox" id="music-off"> Musik aus</label>
+  <label class="chk"><input type="checkbox" id="sfx-off"> Soundeffekte aus</label>
+  <button id="btn-settings-close">Schließen</button>
+</div>
+<div id="touch">
+  <div id="tl" class="tb">◀</div>
+  <div id="tr" class="tb">▶</div>
+  <div id="tg" class="tb">⬆</div>
+  <div id="tbr" class="tb">⬇</div>
+  <div id="td" class="tb">DRIFT</div>
+  <div id="ti" class="tb">ITEM</div>
+</div>
+
 <div id="ranking">
   <h1>🏁 Ziel!</h1>
   <div class="sub" id="rtitle"></div>
@@ -75,10 +154,10 @@
   <p>R = zurück ins Hauptmenü</p>
 </div>
 
-<div id="menu">
-  <div class="card">
+<div id="menu" style="display:none">
+  <div class="card wide">
     <h1>JannekCart 🏎️</h1>
-    <div id="m-main">
+    <div id="m-main"><div class="mcols"><div class="mcol">
       <label for="in-name">Dein Name</label>
       <input id="in-name" maxlength="14" placeholder="Jannek" autocomplete="off">
       <label for="in-diff">Gegner-Schwierigkeit (Offline)</label>
@@ -88,20 +167,23 @@
         <option value="hard" selected>🔥 Extrem Stark (Pro)</option>
       </select>
       <button id="btn-offline">🤖 Offline gegen Computer</button>
-      <hr>
+      </div><div class="mcol">
       <label for="in-server">Server-Adresse</label>
       <input id="in-server" autocomplete="off">
       <label for="in-room">Raumcode (leer = neuen Raum erstellen)</label>
       <input id="in-room" maxlength="12" placeholder="z. B. ABCD" autocomplete="off">
       <button id="btn-online">🌐 Online spielen</button>
       <div id="m-err"></div>
-      <p class="small">Steuerung: Pfeiltasten oder WASD · Shift = Driften · Leertaste = Item · M = Ton aus</p>
+      </div></div>
+      <p class="small">Steuerung: Pfeiltasten oder WASD · Shift = Driften · Leertaste = Item · M = Musik an/aus</p>
     </div>
     <div id="m-lobby" style="display:none">
       <h2>Raum <span id="l-room"></span></h2>
       <ul id="l-list"></ul>
+      <div id="l-colors"></div>
       <button id="btn-start">🏁 Rennen starten</button>
       <div id="l-wait">Warte auf den Host…</div>
+      <div id="l-qr" style="text-align:center;margin:10px 0"></div>
       <p class="small" id="l-link"></p>
       <button id="btn-leave" class="sec">Raum verlassen</button>
     </div>
@@ -131,8 +213,9 @@ const DIFFICULTY_SETTINGS = {
 };
 let currentDiff = 'hard';
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const LOW_END = 'ontouchstart' in window;
+const renderer = new THREE.WebGLRenderer({ antialias: !LOW_END });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, LOW_END ? 1.25 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.domElement.id = 'game';
 document.body.prepend(renderer.domElement);
@@ -170,7 +253,7 @@ scene.add(sky);
 
 const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
 const clouds = [];
-for (let i = 0; i < 26; i++) {
+for (let i = 0; i < 12; i++) {
   const g = new THREE.Group();
   const n = 3 + Math.floor(Math.random() * 3);
   for (let j = 0; j < n; j++) {
@@ -192,10 +275,17 @@ for (let i = 0; i < 14; i++) {
 }
 
 /* ============ Strecke ============ */
-const ctrlPts = [
-  [0, 60], [0, -60], [0, -160], [50, -230], [140, -250], [230, -210], [260, -130], [210, -60],
-  [130, -30], [110, 40], [170, 100], [180, 180], [110, 230], [20, 220], [-30, 160], [-20, 110]
-].map(p => new THREE.Vector3(p[0], 0, p[1]));
+/* ============ Zufallsstrecke (Seed) ============ */
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const TRACK_SEED = (() => {
+  const s = parseInt(new URLSearchParams(location.search).get('seed'), 10);
+  return s > 0 ? s : ((Math.random() * 2147483646) | 0) + 1;
+})();
+const trng = mulberry32(TRACK_SEED);
+const ctrlPts = Array.from({ length: 14 }, (_, i) => {
+  const a = i / 14 * Math.PI * 2 + (trng() - 0.5) * 0.25, r = 185 + (trng() - 0.5) * 70;
+  return new THREE.Vector3(Math.cos(a) * r * 1.15, 0, Math.sin(a) * r);
+});
 const curve = new THREE.CatmullRomCurve3(ctrlPts, true, 'catmullrom', 0.5);
 const N = 600;
 const pts = curve.getSpacedPoints(N); pts.pop();
@@ -209,6 +299,57 @@ for (let i = 0; i < N; i++) {
   nrm.push(new THREE.Vector3(-t.z, 0, t.x)); // rechts
 }
 const headingAt = i => Math.atan2(-tan[i].x, -tan[i].z);
+
+/* ============ Höhenprofil: Hügel & Brücken ============ */
+function strip(i0, i1, a, b, ya, yb, mat, vRep) {
+  const pos = [], uv = [], idx = [];
+  for (let i = i0; i <= i1; i++) {
+    const k = i % N, p = pts[k], n = nrm[k], v = i / N * vRep;
+    pos.push(p.x + n.x * a, ya(k), p.z + n.z * a, p.x + n.x * b, yb(k), p.z + n.z * b);
+    uv.push(0, v, 1, v);
+  }
+  for (let j = 0; j < i1 - i0; j++) { const q = j * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); scene.add(m); return m;
+}
+const hrng = mulberry32(TRACK_SEED ^ 0x5bd1e995);
+const ph1 = hrng() * 6.283, ph2 = hrng() * 6.283, ph3 = hrng() * 6.283;
+const amp1 = 2 + hrng() * 2, amp2 = 1 + hrng() * 1.5, amp3 = 0.5 + hrng();
+const BRIDGE_H = 5.5;
+const bridgeSpans = [0, 1].map(b => {
+  const c = Math.floor(N * (0.22 + b * 0.3 + hrng() * 0.08));
+  const half = Math.floor(18 + hrng() * 8);
+  return [c - half, c + half];
+});
+const roadH = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const u = i / N * Math.PI * 2, dStart = Math.min(i, N - i), fs = clamp((dStart - 20) / 40, 0, 1);
+  let h = Math.max(0, amp1 * Math.sin(2 * u + ph1) + amp2 * Math.sin(3 * u + ph2) + amp3 * Math.sin(5 * u + ph3)) * fs;
+  for (const [s, e] of bridgeSpans) {
+    if (i >= s && i <= e) { const t = clamp(Math.min(i - s, e - i) / 8, 0, 1), f = t * t * (3 - 2 * t); h = h * (1 - f) + BRIDGE_H * f; }
+  }
+  roadH[i] = h;
+}
+{ // glätten, damit es beim Bergabfahren/auf Brücken nicht ruckelt
+  const raw = Float32Array.from(roadH), SM = 14;
+  for (let i = 0; i < N; i++) {
+    let s = 0;
+    for (let j = -SM; j <= SM; j++) s += raw[(i + j + N) % N];
+    roadH[i] = s / (2 * SM + 1);
+  }
+}
+function kartY(k) { return roadH[k.idx] * clamp(1 - (Math.abs(k.lat) - (ROAD_HALF + CURB)) / 12, 0, 1); }
+function heightAt(x, z) {
+  let best = 1e12, bi = 0;
+  for (let i = 0; i < N; i++) { const dx = x - pts[i].x, dz = z - pts[i].z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
+  return kartY({ idx: bi, lat: (x - pts[bi].x) * nrm[bi].x + (z - pts[bi].z) * nrm[bi].z });
+}
+function reloadWithSeed(seed, room) {
+  location.replace(location.pathname + '?room=' + encodeURIComponent(room || '') + '&seed=' + seed + '&auto=1');
+}
 
 const grass = canvasTex(64, 64, (g) => {
   g.fillStyle = '#4fb053'; g.fillRect(0, 0, 64, 64);
@@ -244,10 +385,31 @@ const curbTex = canvasTex(16, 32, (g) => {
   g.fillStyle = '#e53935'; g.fillRect(0, 0, 16, 16);
   g.fillStyle = '#ffffff'; g.fillRect(0, 16, 16, 16);
 });
-ribbon(-ROAD_HALF, ROAD_HALF, 0, trackLen / 20, new THREE.MeshLambertMaterial({ map: roadTex, side: THREE.DoubleSide }));
+const rh = k => roadH[k], rhC = k => roadH[k] + 0.05;
+strip(0, N, -ROAD_HALF, ROAD_HALF, rh, rh, new THREE.MeshLambertMaterial({ map: roadTex, side: THREE.DoubleSide }), trackLen / 20);
 const curbMat = new THREE.MeshLambertMaterial({ map: curbTex, side: THREE.DoubleSide });
-ribbon(ROAD_HALF, ROAD_HALF + CURB, 0.05, trackLen / 5, curbMat);
-ribbon(-ROAD_HALF - CURB, -ROAD_HALF, 0.05, trackLen / 5, curbMat);
+strip(0, N, ROAD_HALF, ROAD_HALF + CURB, rhC, rhC, curbMat, trackLen / 5);
+strip(0, N, -ROAD_HALF - CURB, -ROAD_HALF, rhC, rhC, curbMat, trackLen / 5);
+// Böschungen (Gras, fallen seitlich zur Ebene ab)
+const bankMat = new THREE.MeshLambertMaterial({ color: 0x4fb053, side: THREE.DoubleSide });
+const bankUp = k => roadH[k] + 0.04, bankFlat = () => 0.03;
+strip(0, N, ROAD_HALF + CURB, ROAD_HALF + CURB + 12, bankUp, bankFlat, bankMat, 1);
+strip(0, N, -ROAD_HALF - CURB - 12, -ROAD_HALF - CURB, bankFlat, bankUp, bankMat, 1);
+// Fluss unter den Brücken + Pfeiler
+const waterMat = new THREE.MeshLambertMaterial({ color: 0x2a8fd8, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+const pillarMat = new THREE.MeshLambertMaterial({ color: 0x8a8a94 });
+bridgeSpans.forEach(([s, e]) => {
+  strip(s - 6, e + 6, -40, 40, () => 0.08, () => 0.08, waterMat, 1);
+  for (let i = s; i <= e; i += 7) {
+    const h = roadH[i];
+    if (h < 0.5) continue;
+    [-1, 1].forEach(sd => {
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(1.2, h, 1.2), pillarMat);
+      pl.position.set(pts[i].x + nrm[i].x * sd * (ROAD_HALF - 1), h / 2, pts[i].z + nrm[i].z * sd * (ROAD_HALF - 1));
+      scene.add(pl);
+    });
+  }
+});
 
 // Start/Ziel-Linie + Torbogen
 (function () {
@@ -285,7 +447,7 @@ const pads = [];
 [[130, 0], [262, -3], [400, 3], [520, 0]].forEach(([i, lat]) => {
   const g = new THREE.Group();
   const p = new THREE.Vector3().copy(pts[i]).addScaledVector(nrm[i], lat);
-  g.position.set(p.x, 0.07, p.z); g.rotation.y = headingAt(i);
+  g.position.set(p.x, roadH[i] + 0.07, p.z); g.rotation.y = headingAt(i);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 9), new THREE.MeshLambertMaterial({ map: padTex, emissive: 0x112266 }));
   m.rotation.x = -Math.PI / 2; g.add(m); scene.add(g);
   pads.push({ x: p.x, z: p.z });
@@ -301,11 +463,10 @@ const pads = [];
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a4b25 });
   const leafMats = [new THREE.MeshLambertMaterial({ color: 0x2e7d32 }), new THREE.MeshLambertMaterial({ color: 0x1b5e20 }), new THREE.MeshLambertMaterial({ color: 0x3f9142 })];
   function minDist2(x, z) { let b = 1e9; for (let i = 0; i < N; i += 2) { const dx = x - pts[i].x, dz = z - pts[i].z; const d = dx * dx + dz * dz; if (d < b) b = d; } return b; }
+  const list = [];
   function tree(x, z) {
-    const g = new THREE.Group(); const s = sr(0.8, 1.5);
-    const t = new THREE.Mesh(trunkGeo, trunkMat); t.position.y = 1.5; g.add(t);
-    const l = new THREE.Mesh(leafGeo, leafMats[Math.floor(srand() * 3)]); l.position.y = 6; g.add(l);
-    g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+    const s = sr(0.8, 1.5);
+    list.push({ x, z, s, leaf: Math.floor(srand() * 3) });
   }
   let placed = 0, tries = 0;
   while (placed < 170 && tries++ < 3000) {
@@ -318,6 +479,20 @@ const pads = [];
     const x = sr(-420, 520), z = sr(-460, 440);
     if (minDist2(x, z) > 60 * 60) { tree(x, z); placed++; }
   }
+  const dm = new THREE.Object3D();
+  const trunkIM = new THREE.InstancedMesh(trunkGeo, trunkMat, list.length);
+  const leafCount = [0, 0, 0];
+  list.forEach(t => leafCount[t.leaf]++);
+  const leafIM = leafMats.map((m, li) => new THREE.InstancedMesh(leafGeo, m, leafCount[li]));
+  const leafIdx = [0, 0, 0];
+  list.forEach((t, i) => {
+    const base = heightAt(t.x, t.z);
+    dm.position.set(t.x, base + 1.5 * t.s, t.z); dm.scale.setScalar(t.s); dm.updateMatrix();
+    trunkIM.setMatrixAt(i, dm.matrix);
+    dm.position.set(t.x, base + 6 * t.s, t.z); dm.updateMatrix();
+    leafIM[t.leaf].setMatrixAt(leafIdx[t.leaf]++, dm.matrix);
+  });
+  [trunkIM, ...leafIM].forEach(im => { im.frustumCulled = false; scene.add(im); });
 })();
 
 /* ============ Kart-Modell ============ */
@@ -423,8 +598,8 @@ const boxTex = canvasTex(64, 64, (g, w, h) => {
   [-5, 0, 5].forEach(lat => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), new THREE.MeshLambertMaterial({ map: boxTex, emissive: 0x333333, transparent: true, opacity: 0.9 }));
     const p = new THREE.Vector3().copy(pts[i]).addScaledVector(nrm[i], lat);
-    m.position.set(p.x, 1.6, p.z); scene.add(m);
-    itemBoxes.push({ mesh: m, x: p.x, z: p.z, respawn: 0 });
+    m.position.set(p.x, 1.6 + roadH[i], p.z); scene.add(m);
+    itemBoxes.push({ mesh: m, x: p.x, z: p.z, respawn: 0, hy: roadH[i] });
   });
 });
 const coinGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.14, 16); coinGeo.rotateX(Math.PI / 2);
@@ -435,7 +610,7 @@ for (let k = 0; k < 24; k++) {
   for (let j = 0; j < 4; j++) {
     const i = (10 + k * 25 + j * 3) % N;
     const p = new THREE.Vector3().copy(pts[i]).addScaledVector(nrm[i], lat);
-    const m = new THREE.Mesh(coinGeo, coinMat); m.position.set(p.x, 1.2, p.z); scene.add(m);
+    const m = new THREE.Mesh(coinGeo, coinMat); m.position.set(p.x, 1.2 + roadH[i], p.z); scene.add(m);
     coinList.push({ mesh: m, x: p.x, z: p.z, alive: true });
   }
 }
@@ -459,7 +634,7 @@ function makeRocket() {
   return g;
 }
 function addHazard(id, x, z) {
-  const m = makeBanana(); m.position.set(x, 0, z); scene.add(m);
+  const m = makeBanana(); m.position.set(x, heightAt(x, z), z); scene.add(m);
   hazards.push({ id, mesh: m, x, z });
 }
 function addRocket(id, owner, pf, lat) {
@@ -482,6 +657,7 @@ function rollItem(place) {
 /* ============ Audio ============ */
 let audioCtx = null, engOsc = null, engGain = null, muted = false;
 function initAudio() {
+  if (typeof playMusic === 'function') playMusic(curMusic);
   if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -525,7 +701,7 @@ addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   initAudio();
   if (e.code === 'KeyR') { location.reload(); return; }
-  if (e.code === 'KeyM') { muted = !muted; return; }
+  if (e.code === 'KeyM') { toggleMusic(); return; }
   if (state === 'menu') return;
   if ((e.code === 'ArrowUp' || e.code === 'KeyW') && !keys.up && state === 'countdown') gasPressTimer = cdTimer;
   if (setKey(e, true)) e.preventDefault();
@@ -535,6 +711,66 @@ addEventListener('mousedown', initAudio);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
 });
+
+/* ============ Musik & Einstellungen ============ */
+const bgmMenu = $('bgm-menu'), bgmRace = $('bgm-race'), bgmWin = $('bgm-win'), bgmLose = $('bgm-lose');
+const setVol = $('vol'), musicOffBox = $('music-off'), sfxOffBox = $('sfx-off');
+let cfg = { vol: 60, musicOff: false, sfxOff: false };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('jc_cfg') || '{}')); } catch (e) {}
+let curMusic = bgmMenu;
+bgmWin.loop = false; bgmLose.loop = false;
+function applyCfg() {
+  [bgmMenu, bgmRace, bgmWin, bgmLose].forEach(a => { a.volume = cfg.vol / 100; a.muted = cfg.musicOff; });
+  muted = cfg.sfxOff; // Soundeffekte
+  $('vol-val').textContent = cfg.vol;
+  setVol.value = cfg.vol; musicOffBox.checked = cfg.musicOff; sfxOffBox.checked = cfg.sfxOff;
+  try { localStorage.setItem('jc_cfg', JSON.stringify(cfg)); } catch (e) {}
+}
+function playMusic(a) {
+  if (curMusic !== a) { curMusic.pause(); curMusic = a; a.currentTime = 0; }
+  if (!cfg.musicOff && a.paused) a.play().catch(() => {});
+}
+function setCfg(k, v) {
+  cfg[k] = v; applyCfg();
+  if (k === 'musicOff') { if (v) curMusic.pause(); else playMusic(curMusic); }
+}
+applyCfg();
+$('settings-btn').addEventListener('click', e => { e.stopPropagation(); initAudio(); $('settings').style.display = 'flex'; });
+$('btn-settings-close').addEventListener('click', () => { $('settings').style.display = 'none'; });
+$('fs-btn').addEventListener('click', e => {
+  e.stopPropagation();
+  if (!document.fullscreenElement) {
+    const r = document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : null;
+    if (r && r.catch) r.catch(() => {});
+  } else if (document.exitFullscreen) document.exitFullscreen();
+});
+setVol.addEventListener('input', () => setCfg('vol', +setVol.value));
+musicOffBox.addEventListener('change', () => setCfg('musicOff', musicOffBox.checked));
+sfxOffBox.addEventListener('change', () => setCfg('sfxOff', sfxOffBox.checked));
+function toggleMusic() { setCfg('musicOff', !cfg.musicOff); }
+// Musik beim ersten Tippen/Klicken starten (Browser erlauben Ton erst nach einer Eingabe)
+function unlockMusic() { if (!cfg.musicOff && curMusic.paused) curMusic.play().catch(() => {}); }
+['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, unlockMusic, { passive: true }));
+[bgmMenu, bgmRace].forEach(a => a.addEventListener('canplaythrough', () => { if (a === curMusic && !cfg.musicOff && a.paused) a.play().catch(() => {}); }));
+
+/* ============ Touch-Steuerung (Handy/Tablet) ============ */
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (isTouch) document.body.classList.add('touch');
+function bindHold(id, fn) {
+  const el = $(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); el.classList.add('on'); fn(true); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, e => { e.preventDefault(); el.classList.remove('on'); fn(false); }));
+}
+bindHold('tl', v => { keys.left = v; });
+bindHold('tr', v => { keys.right = v; });
+bindHold('tbr', v => { keys.down = v; });
+bindHold('td', v => { keys.drift = v; });
+bindHold('tg', v => {
+  if (v && state === 'countdown' && !keys.up) gasPressTimer = cdTimer; // Raketenstart wie auf Tastatur
+  keys.up = v; if (!v) gasPressTimer = null;
+});
+$('ti').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); pressItem = true; });
+document.addEventListener('touchmove', e => { if (state !== 'menu') e.preventDefault(); }, { passive: false });
 
 /* ============ HUD ============ */
 const hud = { lap: $('lap'), time: $('time'), place: $('place'), item: $('itembox'), coins: $('coins'), speed: $('speed'), count: $('count'), msg: $('msg'), ctrl: $('controls-info'), rank: $('ranking'), rtitle: $('rtitle'), rlist: $('rlist'), again: $('again'), rwait: $('rwait') };
@@ -588,14 +824,30 @@ function renderLobby() {
   lobbyPlayers.forEach(p => {
     const li = document.createElement('li');
     const dot = document.createElement('span'); dot.className = 'dot';
-    dot.style.background = '#' + defs[p.slot % 6].color.toString(16).padStart(6, '0');
+    dot.style.background = '#' + defs[(p.color || 0) % 6].color.toString(16).padStart(6, '0');
     li.appendChild(dot);
     li.appendChild(document.createTextNode(p.name + (p.id === myId ? ' (Du)' : '') + (p.id === hostId ? ' 👑' : '')));
     ui.llist.appendChild(li);
   });
+  const box = $('l-colors'); box.innerHTML = '';
+  defs.forEach((d, c) => {
+    const owner = lobbyPlayers.find(pl => pl.color === c);
+    const b = document.createElement('button');
+    b.className = 'colbtn' + (owner && owner.id === myId ? ' mine' : '');
+    b.style.background = '#' + d.color.toString(16).padStart(6, '0');
+    b.textContent = owner ? owner.name : d.name;
+    b.disabled = !!owner && owner.id !== myId;
+    b.onclick = () => send({ t: 'pick', c });
+    box.appendChild(b);
+  });
   const isHost = myId && hostId === myId;
   ui.lstart.style.display = isHost ? '' : 'none';
   ui.lwait.style.display = isHost ? 'none' : '';
+  const qrBox = $('l-qr'), qrUrl = location.origin + location.pathname + '?room=' + roomCode;
+  if (/^https?:$/.test(location.protocol) && roomCode && typeof QRCode !== 'undefined' && qrBox.dataset.url !== qrUrl) {
+    qrBox.innerHTML = ''; qrBox.dataset.url = qrUrl;
+    new QRCode(qrBox, { text: qrUrl, width: 180, height: 180, colorDark: '#000000', colorLight: '#ffffff' });
+  }
   ui.llink.textContent = /^https?:$/.test(location.protocol)
     ? 'Einladungs-Link: ' + location.origin + location.pathname + '?room=' + roomCode
     : 'Freunde geben den Raumcode ' + roomCode + ' ein.';
@@ -632,10 +884,23 @@ function applyNet(k, m) {
 
 function onNet(m) {
   switch (m.t) {
-    case 'joined': myId = m.id; roomCode = m.room; showLobby(); break;
+    case 'joined':
+      if (m.seed && m.seed !== TRACK_SEED) {
+        // Nur einmal neu laden: danach steht der Seed in der URL und wird nicht erneut erzwungen
+        if (!new URLSearchParams(location.search).get('seed')) { reloadWithSeed(m.seed, m.room); break; }
+        showErr('Strecke konnte nicht synchronisiert werden – bitte Seite neu laden.');
+      }
+      history.replaceState(null, '', location.pathname);
+      myId = m.id; roomCode = m.room; showLobby(); break;
     case 'lobby': lobbyPlayers = m.players; hostId = m.host; roomCode = m.room; if (state === 'menu') renderLobby(); break;
     case 'error': showErr(m.msg); closeWs(); showMain(); break;
-    case 'start': if (state === 'menu') startGame('online', lobbyPlayers); break;
+    case 'pickerr': $('l-link').textContent = m.msg; break;
+    case 'start':
+      if (state === 'menu') {
+        if (m.seed && m.seed !== TRACK_SEED) { reloadWithSeed(m.seed, roomCode); break; }
+        startGame('online', lobbyPlayers);
+      }
+      break;
     case 'leave': {
       const k = racers.find(r => r.id === m.id);
       if (k && online) { scene.remove(k.group); racers.splice(racers.indexOf(k), 1); showMsg(k.name + ' hat das Rennen verlassen', 3); }
@@ -647,9 +912,7 @@ function onNet(m) {
     case 'bhit': { const i = hazards.findIndex(h => h.id === m.hid); if (i >= 0) { scene.remove(hazards[i].mesh); hazards.splice(i, 1); } break; }
     case 'rocket': if (state !== 'menu') addRocket(m.rid, racers.find(r => r.id === m.id), +m.pf || 0, +m.lat || 0); break;
     case 'rhit': { const i = rockets.findIndex(r => r.id === m.rid); if (i >= 0) { scene.remove(rockets[i].mesh); rockets.splice(i, 1); } break; }
-    case 'rematch':
-      try { sessionStorage.setItem('jc_rejoin', '1'); } catch (e) {}
-      location.reload(); break;
+    case 'rematch': reloadWithSeed(m.seed, roomCode); break;
   }
 }
 function sendState() {
@@ -665,6 +928,7 @@ function startGame(mode, plist) {
   try { localStorage.setItem('jc_diff', currentDiff); } catch (e) {}
   
   racers.forEach(k => scene.remove(k.group)); racers.length = 0;
+  demoCars.forEach(c => scene.remove(c.group)); demoCars = []; previewMode = false;
   if (!online) {
     const nm = ui.name.value.trim();
     try { localStorage.setItem('jc_name', nm); } catch (e) {}
@@ -673,7 +937,7 @@ function startGame(mode, plist) {
       racers.push(createRacer({ slot: s, name: d.player ? (nm || 'JANNEK') : d.name, def: d, isPlayer: !!d.player }));
     });
   } else {
-    plist.forEach(p => racers.push(createRacer({ slot: p.slot, name: p.name, def: defs[p.slot % 6], id: p.id, isPlayer: p.id === myId, remote: p.id !== myId })));
+    plist.forEach(p => racers.push(createRacer({ slot: p.slot, name: p.name, def: defs[(p.color || 0) % 6], id: p.id, isPlayer: p.id === myId, remote: p.id !== myId })));
   }
   player = racers.find(k => k.isPlayer);
   racers.forEach(k => updateVisual(k, 0.016));
@@ -681,6 +945,7 @@ function startGame(mode, plist) {
   state = 'countdown'; cdTimer = 3.6; lastCd = 4; raceTime = 0;
   $('menu').style.display = 'none';
   document.body.classList.add('ingame');
+  playMusic(bgmRace);
   hud.ctrl.style.opacity = 1; hud.count.textContent = '';
   showMsg(online ? 'Online-Rennen – viel Erfolg!' : (currentDiff === 'hard' ? 'Vorsicht: KI ist extrem stark! 🔥' : ''), 2.5);
 }
@@ -723,6 +988,7 @@ function onLap(k) {
       k.auto = true; state = 'finished';
       [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'square', 0.08), i * 150));
       hud.rank.style.display = 'flex'; updateRanking();
+      playMusic(player.place === 1 ? bgmWin : bgmLose);
     }
   } else if (k.isPlayer && k.lap >= 2 && k.lap <= TOTAL_LAPS) {
     showMsg(k.lap === TOTAL_LAPS ? 'Letzte Runde! 🔥' : 'Runde ' + k.lap + '/' + TOTAL_LAPS);
@@ -857,7 +1123,10 @@ function updateRemote(k, dt) {
 }
 
 function updateVisual(k, dt) {
-  const g = k.group; g.position.set(k.x, 0, k.z); g.rotation.y = k.h;
+  const g = k.group, ty = kartY(k);
+  if (k.visY === undefined) k.visY = ty;
+  k.visY += (ty - k.visY) * Math.min(1, dt * 10);
+  g.position.set(k.x, k.visY, k.z); g.rotation.y = k.h;
   k.driftVis += ((k.driftDir ? k.driftDir * 0.5 : 0) - k.driftVis) * Math.min(1, dt * 8);
   const sp = k.spin > 0 ? (1 - k.spin / 1.3) : 0;
   k.model.rotation.y = k.driftVis + (k.spin > 0 ? sp * Math.PI * 4 : 0);
@@ -877,10 +1146,10 @@ function updateCamera(dt) {
   const p = player;
   camH = lerpAngle(camH, p.h - p.driftDir * 0.22, 1 - Math.exp(-5 * dt));
   const back = 7.6 + Math.min(Math.abs(p.speed), 55) * 0.03;
-  let cx = p.x + Math.sin(camH) * back, cz = p.z + Math.cos(camH) * back, cy = 3.6;
+  let cx = p.x + Math.sin(camH) * back, cz = p.z + Math.cos(camH) * back, cy = 3.6 + (p.visY || 0);
   if (shake > 0) { shake -= dt; cx += rand(-0.25, 0.25) * shake; cy += rand(-0.2, 0.2) * shake; }
   camera.position.set(cx, cy, cz);
-  camera.lookAt(p.x - Math.sin(camH) * 6, 1.4, p.z - Math.cos(camH) * 6);
+  camera.lookAt(p.x - Math.sin(camH) * 6, 1.4 + (p.visY || 0), p.z - Math.cos(camH) * 6);
   const fov = 68 + (p.boost > 0 ? 14 : Math.min(Math.abs(p.speed), 40) * 0.1);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix();
   sky.position.copy(camera.position);
@@ -892,7 +1161,7 @@ function update(dt) {
   coinList.forEach(c => { if (c.alive) c.mesh.rotation.y += dt * 3.5; });
   itemBoxes.forEach(b => {
     if (b.respawn > 0) { b.respawn -= dt; if (b.respawn <= 0) b.mesh.visible = true; }
-    b.mesh.rotation.y += dt * 1.8; b.mesh.rotation.x += dt * 0.9; b.mesh.position.y = 1.6 + Math.sin(time * 3 + b.x) * 0.25;
+    b.mesh.rotation.y += dt * 1.8; b.mesh.rotation.x += dt * 0.9; b.mesh.position.y = 1.6 + b.hy + Math.sin(time * 3 + b.x) * 0.25;
   });
 
   if (state === 'countdown') {
@@ -989,7 +1258,7 @@ function update(dt) {
     r.lat = clamp(r.lat, -ROAD_HALF + 1, ROAD_HALF - 1);
     const at = pf => {
       const w = ((pf % N) + N) % N, i0 = Math.floor(w), f = w - i0, a = pts[i0], b = pts[(i0 + 1) % N], n = nrm[i0];
-      return new THREE.Vector3(a.x + (b.x - a.x) * f + n.x * r.lat, 1.0, a.z + (b.z - a.z) * f + n.z * r.lat);
+      return new THREE.Vector3(a.x + (b.x - a.x) * f + n.x * r.lat, 1.0 + roadH[i0] * (1 - f) + roadH[(i0 + 1) % N] * f, a.z + (b.z - a.z) * f + n.z * r.lat);
     };
     r.pf += 80 / segLen * dt;
     const p = at(r.pf), q = at(r.pf + 1);
@@ -1030,12 +1299,70 @@ function update(dt) {
 
 function menuCam(dt) {
   menuT += dt;
+  updateDemo(dt);
+  if (titleActive) { cinemaCam(0); return; }
+  if (previewMode) {
+    flyT += dt;
+    if (cinemaCam(flyT) >= 1) endFlight();
+    return;
+  }
   clouds.forEach((c, i) => { c.position.x += dt * (1 + (i % 3)); if (c.position.x > 700) c.position.x = -700; });
   const a = menuT * 0.12, cx = 110, cz = 0;
   camera.position.set(cx + Math.cos(a) * 340, 120, cz + Math.sin(a) * 340);
   camera.lookAt(cx, 0, cz);
   sky.position.copy(camera.position);
 }
+
+/* ============ Titel & Rundflug-Vorschau ============ */
+let demoCars = [], previewMode = false;
+function spawnDemoCars() {
+  demoCars.forEach(c => scene.remove(c.group));
+  demoCars = defs.map((d, i) => Object.assign(buildKart(d.color, d.helm), { f: i * 14, lat: (i % 2 ? 2.6 : -2.6) }));
+}
+function updateDemo(dt) {
+  demoCars.forEach(c => {
+    c.f += dt * 26 / segLen;
+    const i = Math.floor(c.f) % N, a = pts[i], n = nrm[i];
+    c.group.position.set(a.x + n.x * c.lat, roadH[i], a.z + n.z * c.lat);
+    c.group.rotation.y = headingAt(i);
+  });
+}
+// Titel + Rundflug nur beim ersten Start; bei Neuladen/Rematch (auto=1) direkt ins Menü
+let flyT = 0, titleActive = !new URLSearchParams(location.search).get('auto');
+const FLY_DUR = 9; // Sekunden Rückflug
+function endFlight() {
+  if (!previewMode) return;
+  previewMode = false;
+  $('menu').style.display = '';
+}
+// Kamera-Position abhängig von der Flugzeit; flyTime 0 = Blick auf das Start-/Zieltor
+function cinemaCam(flyTime) {
+  // Fester Startpunkt am Tor; die Kamera steigt direkt in die Menüansicht, ohne über die Strecke zu fliegen
+  const p = pts[0], t = tan[0];
+  const lowX = p.x + t.x * 38, lowY = roadH[0] + 26, lowZ = p.z + t.z * 38;
+  const u = Math.min(1, flyTime / FLY_DUR), k = u * u * (3 - 2 * u);
+  const a = menuT * 0.12, topX = 110 + Math.cos(a) * 340, topY = 120, topZ = Math.sin(a) * 340;
+  camera.position.set(lowX + (topX - lowX) * k, lowY + (topY - lowY) * k, lowZ + (topZ - lowZ) * k);
+  const lx = p.x + (110 - p.x) * k, ly = roadH[0] + 6 + (0 - roadH[0] - 6) * k, lz = p.z + (0 - p.z) * k;
+  camera.lookAt(lx, ly, lz);
+  sky.position.copy(camera.position);
+  return u;
+}
+// keine Autos in der Vorschau
+$('btn-start-title').addEventListener('click', () => {
+  initAudio();
+  $('title').style.display = 'none';
+  $('menu').style.display = 'none';
+  titleActive = false;
+  previewMode = true;
+  flyT = 0;
+});
+if (!titleActive) { $('title').style.display = 'none'; $('menu').style.display = ''; }
+$('btn-preview-next').addEventListener('click', () => {
+  previewMode = false;
+  $('preview').style.display = 'none';
+  $('menu').style.display = '';
+});
 
 /* ============ Menü-Knöpfe ============ */
 $('btn-offline').addEventListener('click', () => { initAudio(); startGame('offline'); });
@@ -1044,17 +1371,14 @@ $('btn-start').addEventListener('click', () => send({ t: 'start' }));
 $('btn-leave').addEventListener('click', () => { closeWs(); myId = null; hostId = null; lobbyPlayers = []; showMain(); });
 [ui.name, ui.room, ui.server].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') goOnline(); }));
 
-// Nach "Zurück in die Lobby" automatisch wieder verbinden
-try {
-  if (sessionStorage.getItem('jc_rejoin')) {
-    sessionStorage.removeItem('jc_rejoin');
-    if (ui.room.value || true) {
-      const lastRoom = sessionStorage.getItem('jc_room');
-      if (lastRoom) ui.room.value = lastRoom;
-      setTimeout(goOnline, 400);
-    }
+// Nach Rematch / Seed-Sync automatisch wieder verbinden (Parameter aus der URL)
+{
+  const Q = new URLSearchParams(location.search);
+  if (Q.get('auto') && Q.get('room')) {
+    ui.room.value = Q.get('room').toUpperCase();
+    setTimeout(goOnline, 400);
   }
-} catch (e) {}
+}
 
 const _origOnNet = onNet;
 function rememberRoom() { try { if (roomCode) sessionStorage.setItem('jc_room', roomCode); } catch (e) {} }
