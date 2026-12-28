@@ -97,6 +97,13 @@
     .card input, .card select { font-size: 14px; padding: 8px; }
     .card button { font-size: 15px; padding: 10px; }
   }
+  #podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 6px 0 14px; }
+  .pcol { display: flex; flex-direction: column; align-items: center; width: 96px; }
+  .pname { font-family: Arial, sans-serif; font-weight: bold; font-size: 16px; margin-bottom: 6px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 4px #000; }
+  .pblk { width: 100%; border-radius: 8px 8px 0 0; display: flex; align-items: center; justify-content: center; font: bold 40px 'Arial Black', Impact, sans-serif; color: #222; }
+  .p1 .pblk { height: 130px; background: #ffd700; }
+  .p2 .pblk { height: 95px; background: #c0c0c0; }
+  .p3 .pblk { height: 70px; background: #cd7f32; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -148,6 +155,7 @@
 <div id="ranking">
   <h1>🏁 Ziel!</h1>
   <div class="sub" id="rtitle"></div>
+  <div id="podium"></div>
   <ol id="rlist"></ol>
   <button id="again">Nochmal fahren</button>
   <p id="rwait" style="display:none">Der Host startet das nächste Rennen…</p>
@@ -1000,6 +1008,14 @@ function updateRanking() {
   const arr = computePlaces();
   const me = player.place;
   hud.rtitle.textContent = me === 1 ? '🥇 Du hast gewonnen!' : 'Du wirst ' + me + '. von ' + racers.length;
+  const pod = $('podium'); pod.innerHTML = '';
+  [1, 0, 2].forEach(idx => { // Reihenfolge: 2. – 1. – 3.
+    const k = arr[idx]; if (!k) return;
+    const col = document.createElement('div'); col.className = 'pcol p' + (idx + 1);
+    const nm = document.createElement('div'); nm.className = 'pname'; nm.textContent = k.name;
+    const blk = document.createElement('div'); blk.className = 'pblk'; blk.textContent = idx + 1;
+    col.appendChild(nm); col.appendChild(blk); pod.appendChild(col);
+  });
   hud.rlist.innerHTML = '';
   arr.forEach((k, i) => {
     const li = document.createElement('li'); if (k.isPlayer) li.className = 'me';
@@ -1012,7 +1028,7 @@ function updateRanking() {
   hud.rwait.style.display = canRestart ? 'none' : '';
 }
 hud.again.addEventListener('click', () => {
-  if (online) send({ t: 'rematch' }); else location.reload();
+  if (online) send({ t: 'rematch' }); else location.replace(location.pathname + '?skipintro=1');
 });
 
 function hitKart(k) {
@@ -1328,7 +1344,7 @@ function updateDemo(dt) {
   });
 }
 // Titel + Rundflug nur beim ersten Start; bei Neuladen/Rematch (auto=1) direkt ins Menü
-let flyT = 0, titleActive = !new URLSearchParams(location.search).get('auto');
+let flyT = 0, titleActive = !(new URLSearchParams(location.search).get('auto') || new URLSearchParams(location.search).get('skipintro'));
 const FLY_DUR = 9; // Sekunden Rückflug
 function endFlight() {
   if (!previewMode) return;
