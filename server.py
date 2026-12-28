@@ -31,11 +31,11 @@ MAX_PLAYERS = 6
 HTML_FILE = Path(__file__).with_name("cart-online.html")
 
 # Nachrichten, die einfach an alle anderen im Raum weitergereicht werden
-RELAY_TYPES = {"s", "box", "banana", "bhit", "rocket", "rhit"}
+RELAY_TYPES = {"s", "box", "banana", "bhit", "rocket", "rhit", "sthit"}
 # Felder, die in diesen Nachrichten erlaubt sind (alles andere wird verworfen)
 ALLOWED_KEYS = {
     "x", "z", "h", "v", "st", "dd", "dt", "b", "sp", "inv", "lap", "pr", "fin", "ft", "c",  # Zustand
-    "i", "hid", "rid", "pf", "lat",                                                       # Items
+    "i", "hid", "rid", "pf", "lat", "tg", "stt",                                                       # Items
 }
 
 
@@ -61,6 +61,7 @@ class Room:
         self.host = None       # id des Hosts
         self.racing = False
         self.seed = new_seed()   # gemeinsamer Streckenseed für alle Spieler
+        self.bot_diff = "medium"  # Bot-Stärke (vom Host gewählt)
 
     def free_slot(self):
         used = {p.slot for p in self.players.values()}
@@ -71,8 +72,10 @@ class Room:
             "t": "lobby",
             "room": self.code,
             "host": self.host,
+            "diff": self.bot_diff,
+            "bots": sum(1 for p in self.players.values() if p.ws is None),
             "players": [
-                {"id": p.id, "name": p.name, "slot": p.slot, "color": p.color}
+                {"id": p.id, "name": p.name, "slot": p.slot, "color": p.color, "bot": p.ws is None}
                 for p in sorted(self.players.values(), key=lambda p: p.slot)
             ],
         }
@@ -122,7 +125,7 @@ def clean_payload(m):
 
 async def delete_room_later(room, delay=60):
     await asyncio.sleep(delay)
-    if not room.players and rooms.get(room.code) is room:
+    if not any(p.ws is not None for p in room.players.values()) and rooms.get(room.code) is room:
         del rooms[room.code]
 
 
@@ -130,13 +133,14 @@ async def leave(room, player):
     if room is None or player is None or player.id not in room.players:
         return
     del room.players[player.id]
-    if not room.players:
+    humans = [p for p in room.players.values() if p.ws is not None]
+    if not humans:
         # Raum nicht sofort löschen: beim Beitritt lädt der Browser kurz neu,
         # dabei würde sonst der Seed (und damit die Map) verloren gehen.
         asyncio.create_task(delete_room_later(room))
         return
-    if room.host == player.id:
-        room.host = next(iter(room.players))
+    if room.host == player.id or room.host not in room.players:
+        room.host = humans[0].id
     await room.broadcast({"t": "leave", "id": player.id})
     await room.broadcast(room.lobby_msg())
 
@@ -181,11 +185,34 @@ async def ws_handler(request):
                 used = {p.color for p in r.players.values() if p is not player}
                 player.color = next(c for c in range(MAX_PLAYERS) if c not in used)
                 # Host neu vergeben, wenn keiner da ist (z. B. nach Neuladen des Hosts)
-                if r.host is None or r.host not in r.players:
+                if r.host is None or r.host not in r.players or r.players[r.host].ws is None:
                     r.host = player.id
                 room = r
                 await ws.send_str(json.dumps({"t": "joined", "id": player.id, "slot": slot, "room": code, "seed": room.seed}))
                 await room.broadcast(room.lobby_msg())
+                continue
+
+            # ---- Bots (nur Host, nur in der Lobby) ----
+            if t == "cfg":
+                if player.id == room.host and not room.racing:
+                    try:
+                        n = int(m.get("bots", 0))
+                    except (TypeError, ValueError):
+                        n = 0
+                    n = max(0, min(MAX_PLAYERS - 1, n))
+                    diff = m.get("diff")
+                    room.bot_diff = diff if diff in ("easy", "medium", "hard") else "medium"
+                    for pid in [pid for pid, p in room.players.items() if p.ws is None]:
+                        del room.players[pid]
+                    for i in range(n):
+                        if len(room.players) >= MAX_PLAYERS:
+                            break
+                        bot = Player(f"Bot {i + 1}", room.free_slot(), None)
+                        bot.id = f"bot{i}"
+                        used = {p.color for p in room.players.values()}
+                        bot.color = next(c for c in range(MAX_PLAYERS) if c not in used)
+                        room.players[bot.id] = bot
+                    await room.broadcast(room.lobby_msg())
                 continue
 
             # ---- Farbe wählen (jede Farbe nur einmal) ----
@@ -215,7 +242,9 @@ async def ws_handler(request):
             elif t in RELAY_TYPES and room.racing:
                 payload = clean_payload(m)
                 payload["t"] = t
-                payload["id"] = player.id
+                bid = m.get("bid")  # Host sendet die Zustände seiner Bots
+                ok = isinstance(bid, str) and bid in room.players and room.players[bid].ws is None and player.id == room.host
+                payload["id"] = bid if ok else player.id
                 await room.broadcast(payload, exclude=player.id)
     finally:
         await leave(room, player)

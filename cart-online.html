@@ -189,6 +189,17 @@
       <h2>Raum <span id="l-room"></span></h2>
       <ul id="l-list"></ul>
       <div id="l-colors"></div>
+      <div id="l-bots" style="display:none">
+        <label for="bot-count">Bots (nur Host)</label>
+        <select id="bot-count">
+          <option value="0">Keine Bots</option><option value="1">1 Bot</option><option value="2">2 Bots</option>
+          <option value="3">3 Bots</option><option value="4">4 Bots</option><option value="5">5 Bots</option>
+        </select>
+        <label for="bot-diff">Bot-Stärke</label>
+        <select id="bot-diff">
+          <option value="easy">🟢 Schwach</option><option value="medium">🟡 Mittel</option><option value="hard">🔥 Stark</option>
+        </select>
+      </div>
       <button id="btn-start">🏁 Rennen starten</button>
       <div id="l-wait">Warte auf den Host…</div>
       <div id="l-qr" style="text-align:center;margin:10px 0"></div>
@@ -550,8 +561,17 @@ function buildKart(color, helmColor) {
   const sg = new THREE.CircleGeometry(1.7, 16); sg.rotateX(-Math.PI / 2);
   const shadow = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
   shadow.scale.set(0.9, 1, 1.5); shadow.position.y = 0.12; g.add(shadow);
+  // Stern-Effekt: Materialien der Karosserie (werden bunt) und 6 kreisende Sterne
+  const paint = [];
+  m.traverse(o => { if (o.material && o.material.color && o.material.color.getHex() === color) paint.push(o.material); });
+  const orbMat = new THREE.MeshBasicMaterial({ color: 0xfff176 });
+  const starOrbs = [];
+  for (let i = 0; i < 6; i++) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), orbMat);
+    o.visible = false; g.add(o); starOrbs.push(o);
+  }
   scene.add(g);
-  return { group: g, model: m, rearW: [rl.spin, rr.spin], frontW: [fl.spin, fr.spin], frontPiv: [fl.pivot, fr.pivot], flames, sparks };
+  return { group: g, model: m, rearW: [rl.spin, rr.spin], frontW: [fl.spin, fr.spin], frontPiv: [fl.pivot, fr.pivot], flames, sparks, paint, starOrbs, starFx: false };
 }
 
 function addLabel(k) {
@@ -594,7 +614,7 @@ function createRacer(o) {
 }
 
 /* ============ Items, Münzen, Gefahren ============ */
-const ITEM_ICON = { boost: '⚡', banana: '🍌', rocket: '🚀' };
+const ITEM_ICON = { boost: '⚡', banana: '🍌', rocket: '🚀', star: '⭐' };
 const itemBoxes = [];
 const boxTex = canvasTex(64, 64, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, w, h);
@@ -650,15 +670,14 @@ function addRocket(id, owner, pf, lat) {
   rockets.push({ id, mesh: m, owner, pf, lat, age: 0, x: owner ? owner.x : 0, z: owner ? owner.z : 0 });
 }
 function rollItem(place) {
-  let w = { banana: 30, boost: 40, rocket: 30 };
+  let w;
   if (currentDiff === 'hard') {
-    // Starke KI bekommt aggressive Item-Verteilung
-    w = place <= 2 ? { banana: 30, boost: 40, rocket: 30 } : { banana: 10, boost: 40, rocket: 50 };
+    w = place <= 2 ? { banana: 30, boost: 30, rocket: 20, star: 20 } : { banana: 10, boost: 30, rocket: 30, star: 30 };
   } else {
-    w = place <= 2 ? { banana: 50, boost: 30, rocket: 20 } : place >= 4 ? { banana: 15, boost: 45, rocket: 40 } : { banana: 30, boost: 40, rocket: 30 };
+    w = place <= 2 ? { banana: 40, boost: 25, rocket: 15, star: 20 } : place >= 4 ? { banana: 15, boost: 35, rocket: 30, star: 20 } : { banana: 30, boost: 30, rocket: 20, star: 20 };
   }
   let r = Math.random() * 100;
-  for (const k of ['banana', 'boost', 'rocket']) { if ((r -= w[k]) <= 0) return k; }
+  for (const k of ['banana', 'boost', 'rocket', 'star']) { if ((r -= w[k]) <= 0) return k; }
   return 'boost';
 }
 
@@ -761,6 +780,20 @@ function unlockMusic() { if (!cfg.musicOff && curMusic.paused) curMusic.play().c
 ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, unlockMusic, { passive: true }));
 [bgmMenu, bgmRace].forEach(a => a.addEventListener('canplaythrough', () => { if (a === curMusic && !cfg.musicOff && a.paused) a.play().catch(() => {}); }));
 
+/* ============ Online-Bots & Stern ============ */
+let lobbyDiff = 'medium', lobbyBots = 0;
+function sendBotCfg() { send({ t: 'cfg', bots: +$('bot-count').value, diff: $('bot-diff').value }); }
+$('bot-count').addEventListener('change', sendBotCfg);
+$('bot-diff').addEventListener('change', sendBotCfg);
+// Stern: Treffer auf einen anderen Fahrer (lokal oder über den Server beim Besitzer des Karts)
+function starBump(s, t) {
+  if (s.remote && t.remote) return;
+  if (t.spin > 0 || t.invul > 0 || performance.now() < (t.bumpUntil || 0)) return;
+  t.bumpUntil = performance.now() + 700;
+  if (t.remote) { if (!s.remote) send({ t: 'sthit', tg: t.id }); }
+  else hitKart(t);
+}
+
 /* ============ Touch-Steuerung (Handy/Tablet) ============ */
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
@@ -849,6 +882,8 @@ function renderLobby() {
     box.appendChild(b);
   });
   const isHost = myId && hostId === myId;
+  $('l-bots').style.display = isHost ? '' : 'none';
+  $('bot-count').value = String(lobbyBots); $('bot-diff').value = lobbyDiff;
   ui.lstart.style.display = isHost ? '' : 'none';
   ui.lwait.style.display = isHost ? 'none' : '';
   const qrBox = $('l-qr'), qrUrl = location.origin + location.pathname + '?room=' + roomCode;
@@ -886,7 +921,7 @@ function applyNet(k, m) {
   const n = k.net;
   n.x = f(m.x); n.z = f(m.z); n.h = f(m.h); n.v = f(m.v); n.st = f(m.st); n.dd = f(m.dd); n.dt = f(m.dt);
   n.b = f(m.b); n.sp = f(m.sp); n.inv = f(m.inv);
-  k.lap = f(m.lap); k.progress = f(m.pr); k.finished = !!m.fin; k.finishTime = f(m.ft); k.coins = f(m.c);
+  k.lap = f(m.lap); k.progress = f(m.pr); k.finished = !!m.fin; k.finishTime = f(m.ft); k.coins = f(m.c); k.star = f(m.stt);
   if (first) { k.x = n.x; k.z = n.z; k.h = n.h; }
 }
 
@@ -900,7 +935,7 @@ function onNet(m) {
       }
       history.replaceState(null, '', location.pathname);
       myId = m.id; roomCode = m.room; showLobby(); break;
-    case 'lobby': lobbyPlayers = m.players; hostId = m.host; roomCode = m.room; if (state === 'menu') renderLobby(); break;
+    case 'lobby': lobbyPlayers = m.players; hostId = m.host; roomCode = m.room; lobbyDiff = m.diff || 'medium'; lobbyBots = m.bots || 0; if (state === 'menu') renderLobby(); break;
     case 'error': showErr(m.msg); closeWs(); showMain(); break;
     case 'pickerr': $('l-link').textContent = m.msg; break;
     case 'start':
@@ -917,22 +952,30 @@ function onNet(m) {
     case 's': { const k = racers.find(r => r.id === m.id); if (k && k.remote) applyNet(k, m); break; }
     case 'box': { const b = itemBoxes[m.i]; if (b) { b.respawn = 5; b.mesh.visible = false; } break; }
     case 'banana': if (state !== 'menu') addHazard(m.hid, +m.x || 0, +m.z || 0); break;
+    case 'sthit': if (m.tg === myId && player) hitKart(player); break;
     case 'bhit': { const i = hazards.findIndex(h => h.id === m.hid); if (i >= 0) { scene.remove(hazards[i].mesh); hazards.splice(i, 1); } break; }
     case 'rocket': if (state !== 'menu') addRocket(m.rid, racers.find(r => r.id === m.id), +m.pf || 0, +m.lat || 0); break;
     case 'rhit': { const i = rockets.findIndex(r => r.id === m.rid); if (i >= 0) { scene.remove(rockets[i].mesh); rockets.splice(i, 1); } break; }
     case 'rematch': reloadWithSeed(m.seed, roomCode); break;
   }
 }
+function sendBotStates() {
+  racers.forEach(k => {
+    if (!k.isBot || k.remote) return;
+    send({ t: 's', bid: k.id, x: r2(k.x), z: r2(k.z), h: r2(k.h), v: r2(k.speed), st: r2(k.steerS), dd: k.driftDir, dt: r2(k.driftT),
+           b: r2(k.boost), sp: r2(k.spin), inv: r2(k.invul), lap: k.lap, pr: k.progress, fin: k.finished ? 1 : 0, ft: r2(k.finishTime), c: k.coins, stt: r2(k.star) });
+  });
+}
 function sendState() {
   const k = player;
   send({ t: 's', x: r2(k.x), z: r2(k.z), h: r2(k.h), v: r2(k.speed), st: r2(k.steerS), dd: k.driftDir, dt: r2(k.driftT),
-         b: r2(k.boost), sp: r2(k.spin), inv: r2(k.invul), lap: k.lap, pr: k.progress, fin: k.finished ? 1 : 0, ft: r2(k.finishTime), c: k.coins });
+         b: r2(k.boost), sp: r2(k.spin), inv: r2(k.invul), lap: k.lap, pr: k.progress, fin: k.finished ? 1 : 0, ft: r2(k.finishTime), c: k.coins, stt: r2(k.star) });
 }
 
 /* ============ Spielstart ============ */
 function startGame(mode, plist) {
   online = mode === 'online';
-  currentDiff = ui.diff.value;
+  currentDiff = online ? lobbyDiff : ui.diff.value;
   try { localStorage.setItem('jc_diff', currentDiff); } catch (e) {}
   
   racers.forEach(k => scene.remove(k.group)); racers.length = 0;
@@ -945,7 +988,10 @@ function startGame(mode, plist) {
       racers.push(createRacer({ slot: s, name: d.player ? (nm || 'JANNEK') : d.name, def: d, isPlayer: !!d.player }));
     });
   } else {
-    plist.forEach(p => racers.push(createRacer({ slot: p.slot, name: p.name, def: defs[(p.color || 0) % 6], id: p.id, isPlayer: p.id === myId, remote: p.id !== myId })));
+    plist.forEach(p => {
+      const k = createRacer({ slot: p.slot, name: p.name, def: defs[(p.color || 0) % 6], id: p.id, isPlayer: p.id === myId, remote: p.id !== myId && !(p.bot && hostId === myId) });
+      k.isBot = !!p.bot; racers.push(k);
+    });
   }
   player = racers.find(k => k.isPlayer);
   racers.forEach(k => updateVisual(k, 0.016));
@@ -1032,7 +1078,7 @@ hud.again.addEventListener('click', () => {
 });
 
 function hitKart(k) {
-  if (k.invul > 0 || k.spin > 0) return false;
+  if (k.invul > 0 || k.spin > 0 || k.star > 0) return false; // Stern macht unverwundbar
   
   // Starke KI erholt sich doppelt so schnell von Treffern
   const spinTime = (!k.isPlayer && currentDiff === 'hard') ? 0.65 : 1.3;
@@ -1053,6 +1099,7 @@ function useItem(k) {
     addHazard(hid, x, z);
     if (online) send({ t: 'banana', hid, x: r2(x), z: r2(z) });
     beep(330, 0.1, 'square', 0.06);
+  } else if (it === 'star') { k.star = 6; if (k.isPlayer) { beep(900, 0.3, 'triangle', 0.08, 400); showMsg('⭐ Unverwundbar & Turbo!', 2); }
   } else if (it === 'rocket') {
     const rid = online ? myId + '-' + (++netCounter) : undefined;
     addRocket(rid, k, k.progress + 2, k.lat);
@@ -1100,6 +1147,7 @@ function stepKart(k, inp, dt) {
   const onRoad = Math.abs(k.lat) < ROAD_HALF + CURB;
   let vmax = (k.isPlayer && !k.auto) ? 36 + Math.min(k.coins, 10) * 0.5 : k.aiV;
   if (!onRoad) vmax = Math.min(vmax, 14);
+  if (k.star > 0) { k.star -= dt; vmax = Math.max(vmax, 62); }
   if (k.boost > 0) { k.boost -= dt; vmax = Math.max(vmax, 58); }
   if (k.spin > 0) {
     k.spin -= dt; k.speed = Math.max(0, k.speed - 70 * dt);
@@ -1156,6 +1204,21 @@ function updateVisual(k, dt) {
   const col = k.driftT > 1.8 ? 0xff7a1a : k.driftT > 0.9 ? 0x38b6ff : 0xffffff;
   k.sparks.forEach(s => { s.visible = !!k.driftDir && k.driftT > 0.3; if (s.visible) { s.material.color.setHex(col); s.scale.setScalar(0.7 + Math.random() * 1.2); } });
   k.model.visible = !(k.invul > 0 && k.spin <= 0 && Math.floor(time * 14) % 2 === 0);
+  // Stern-Effekt: Regenbogen-Karosserie + kreisende Sterne
+  const starOn = k.star > 0;
+  if (starOn || k.starFx) {
+    const hue = (time * 0.9 + (k.phase || 0) / 6.28) % 1;
+    k.paint.forEach(mt => { if (starOn) mt.color.setHSL(hue, 1, 0.55); else mt.color.setHex(k.color); });
+    k.starFx = starOn;
+  }
+  k.starOrbs.forEach((o, i) => {
+    o.visible = starOn;
+    if (starOn) {
+      const a = time * 4 + i * Math.PI / 3;
+      o.position.set(Math.cos(a) * 2.2, 2.2 + Math.sin(time * 6 + i) * 0.3, Math.sin(a) * 2.2);
+      o.material.color.setHSL((time * 0.5 + i / 6) % 1, 1, 0.7);
+    }
+  });
 }
 
 function updateCamera(dt) {
@@ -1210,6 +1273,7 @@ function update(dt) {
       if (a.remote && b.remote) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
       if (d < 2.6 && d > 0.001) {
+        if (a.star > 0 && b.star <= 0) starBump(a, b); else if (b.star > 0 && a.star <= 0) starBump(b, a);
         const push = 2.6 - d, nx = dx / d, nz = dz / d;
         if (a.remote) { b.x += nx * push; b.z += nz * push; b.speed *= 0.99; }
         else if (b.remote) { a.x -= nx * push; a.z -= nz * push; a.speed *= 0.99; }
@@ -1293,14 +1357,14 @@ function update(dt) {
   for (const k of racers) updateVisual(k, dt);
   updateCamera(dt);
 
-  if (online) { netTimer += dt; if (netTimer >= 0.05) { netTimer = 0; sendState(); } }
+  if (online) { netTimer += dt; if (netTimer >= 0.05) { netTimer = 0; sendState(); if (hostId === myId) sendBotStates(); } }
 
   // HUD
   places = computePlaces();
   hud.lap.textContent = 'Runde ' + clamp(player.lap, 1, TOTAL_LAPS) + '/' + TOTAL_LAPS;
   hud.time.textContent = fmtTime(raceTime);
   hud.place.innerHTML = player.place + '<small>/' + racers.length + '</small>';
-  hud.item.textContent = player.itemRoll > 0 ? ['⚡', '🍌', '🚀'][Math.floor(time * 14) % 3] : (player.item ? ITEM_ICON[player.item] : '');
+  hud.item.textContent = player.itemRoll > 0 ? ['⚡', '🍌', '🚀', '⭐'][Math.floor(time * 14) % 4] : (player.item ? ITEM_ICON[player.item] : '');
   hud.coins.textContent = '🪙 ' + player.coins + '/10';
   hud.speed.innerHTML = Math.round(Math.abs(player.speed) * 3.6) + ' <small>km/h</small>';
   if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) hud.msg.textContent = ''; }
